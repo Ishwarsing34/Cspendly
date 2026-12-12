@@ -9,18 +9,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```powershell
 py -m venv venv                                   # create venv (already done)
 venv\Scripts\Activate.ps1                         # activate
-python -m pip install -r requirements.txt         # flask, werkzeug, pytest, pytest-flask
-python app.py                                     # dev server, debug on, http://localhost:5001
+python -m pip install -r requirements.txt         # fastapi, uvicorn, jinja2, python-multipart, httpx, pytest
+python app.py                                     # dev server with reload, http://localhost:5001
 pytest                                            # run tests (none written yet)
 pytest tests/test_file.py::test_name              # run a single test
 ```
 
 ## Architecture
 
-Flask expense tracker built as a staged student exercise.
+Expense tracker built as a staged student exercise, on FastAPI (Jinja2 templates, uvicorn server).
 
-- `app.py` — the whole app: routes plus `app.run(debug=True, port=5001)`. Only `/`, `/register`, `/login` render templates so far.
+- `app.py` — the FastAPI app: routes, `lifespan` runs `init_db()`, and a Flask-style `url_for()` template helper so templates stay unchanged. Served routes: `/`, `/register` (GET/POST), `/login` (GET/POST), `/terms`, `/privacy`.
+- `auth.py` — password hashing (PBKDF2-SHA256, stdlib only).
 - `templates/` — Jinja templates extending `base.html`; assets in `static/css/style.css` and `static/js/main.js`.
-- `database/db.py` — empty stub for **Step 1**. It should provide `get_db()` (SQLite connection with `row_factory` and foreign keys enabled), `init_db()` (`CREATE TABLE IF NOT EXISTS` for all tables) and `seed_db()` (sample dev data). The DB file `expense_tracker.db` is gitignored.
+- `database/db.py` — `get_db()`, `init_db()` (currently creates only the `users` table), `create_user()`, `get_user_by_email()`. `seed_db()` is not written yet. The DB file `expense_tracker.db` is gitignored.
 
 Placeholder routes in `app.py` return strings tagged with the step that implements them: logout (Step 3), profile (Step 4), add/edit/delete expense (Steps 7/8/9). Work on one step at a time and don't implement later steps unless asked.
