@@ -12,6 +12,8 @@
 </head>
 <body id="top">
 
+    <a href="#main" class="skip-link">Skip to content</a>
+
     <nav class="navbar">
         <div class="nav-inner">
             <a href="{{ url_for('landing') }}" class="nav-brand">
@@ -25,7 +27,7 @@
         </div>
     </nav>
 
-    <main class="main-content">
+    <main class="main-content" id="main">
         {% block content %}{% endblock %}
     </main>
 
