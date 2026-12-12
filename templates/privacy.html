@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="legal-section">
+    <article class="legal-container">
+
+        <header class="legal-header">
+            <h1 class="legal-title">Privacy Policy</h1>
+            <p class="legal-updated">Last updated: 13 December 2026</p>
+        </header>
+
+        <div class="legal-body">
+
+            <h2>1. Introduction</h2>
+            <p>This Privacy Policy explains what information Spendly collects when you use the service, how we use it and the choices you have. Please read it together with our <a href="{{ url_for('terms') }}">Terms and Conditions</a>.</p>
+
+            <h2>2. Information we collect</h2>
+            <ul>
+                <li><strong>Account details:</strong> your full name, email address and password when you create an account. Passwords are stored in a protected form, not as plain text.</li>
+                <li><strong>Expense records:</strong> the amounts, categories, dates and descriptions you enter, which are used to show your spending summaries.</li>
+                <li><strong>Technical information:</strong> basic details needed to run the service, such as the pages you request and the type of browser you use.</li>
+            </ul>
+
+            <h2>3. How we use your information</h2>
+            <ul>
+                <li>to create and manage your account and sign you in;</li>
+                <li>to store your expenses and show you category breakdowns and summaries;</li>
+                <li>to keep the service secure, reliable and working properly;</li>
+                <li>to respond to questions or requests you send us.</li>
+            </ul>
+            <p>We do not sell your personal information.</p>
+
+            <h2>4. Cookies</h2>
+            <p>Spendly uses cookies that are needed to keep you signed in and to keep the service secure. We do not use cookies for advertising.</p>
+
+            <h2>5. Sharing your information</h2>
+            <p>We do not share your personal information with third parties except where required by law, or with service providers who help us run Spendly and are bound to keep it confidential.</p>
+
+            <h2>6. Keeping and deleting your information</h2>
+            <p>We keep your information for as long as your account is active. You can update or delete your expense records at any time. If you want your account deleted, contact us and we will remove your personal information, except where we must keep it by law.</p>
+
+            <h2>7. Security</h2>
+            <p>We take reasonable steps to protect your information from unauthorised access, loss or misuse. No system is completely secure, so we cannot guarantee absolute security.</p>
+
+            <h2>8. Your rights</h2>
+            <p>You can ask to see, correct or delete the personal information we hold about you. You can also ask us to stop using it for a particular purpose.</p>
+
+            <h2>9. Changes to this policy</h2>
+            <p>We may update this Privacy Policy from time to time. When we do, we will change the "Last updated" date at the top of this page.</p>
+
+        </div>
+
+    </article>
+</section>
+
+{% endblock %}
