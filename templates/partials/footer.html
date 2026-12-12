@@ -33,7 +33,10 @@
         </div>
 
         <div class="footer-bottom">
-            <p class="footer-copy">&copy; {{ current_year }} Spendly. All rights reserved.</p>
+            <div class="footer-legal">
+                <p class="footer-copy">&copy; {{ current_year }} Spendly. All rights reserved.</p>
+                <a href="{{ url_for('terms') }}" class="footer-legal-link">Terms and Conditions</a>
+            </div>
             <a href="#top" class="footer-top">
                 <span aria-hidden="true">↑</span> Back to top
             </a>
