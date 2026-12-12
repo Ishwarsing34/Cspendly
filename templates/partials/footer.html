@@ -1,0 +1,43 @@
+<footer class="footer" role="contentinfo">
+    <div class="footer-inner">
+
+        <div class="footer-grid">
+
+            <div class="footer-brand">
+                <a href="{{ url_for('landing') }}" class="nav-brand footer-logo">
+                    <span class="brand-icon">◈</span>
+                    <span class="brand-name">Spendly</span>
+                </a>
+                <p class="footer-tagline">Track every rupee. Own your finances.</p>
+                <a href="{{ url_for('register') }}" class="btn-primary footer-cta">Start tracking free</a>
+            </div>
+
+            <nav class="footer-col" aria-labelledby="footer-quick-links">
+                <h2 class="footer-heading" id="footer-quick-links">Quick links</h2>
+                <ul class="footer-list">
+                    <li><a href="{{ url_for('landing') }}">Home</a></li>
+                    <li><a href="{{ url_for('login') }}">Sign in</a></li>
+                    <li><a href="{{ url_for('register') }}">Get started</a></li>
+                </ul>
+            </nav>
+
+            <nav class="footer-col" aria-labelledby="footer-services">
+                <h2 class="footer-heading" id="footer-services">Features</h2>
+                <ul class="footer-list">
+                    <li><a href="{{ url_for('landing') }}#features">Log expenses instantly</a></li>
+                    <li><a href="{{ url_for('landing') }}#features">Understand your patterns</a></li>
+                    <li><a href="{{ url_for('landing') }}#features">Filter by time period</a></li>
+                </ul>
+            </nav>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p class="footer-copy">&copy; {{ current_year }} Spendly. All rights reserved.</p>
+            <a href="#top" class="footer-top">
+                <span aria-hidden="true">↑</span> Back to top
+            </a>
+        </div>
+
+    </div>
+</footer>
