@@ -40,6 +40,22 @@ def init_db(path=None):
             """
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS expenses (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+                category    TEXT    NOT NULL,
+                date        TEXT    NOT NULL,
+                description TEXT    NOT NULL DEFAULT '',
+                created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_expenses_user_date ON expenses(user_id, date)"
+        )
         conn.commit()
     finally:
         conn.close()
@@ -64,6 +80,63 @@ def get_user_by_email(email, path=None):
     conn = get_db(path)
     try:
         return conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    finally:
+        conn.close()
+
+
+def create_expense(user_id, amount_cents, category, date, description, path=None):
+    """Insert an expense for this user and return its id. Callers must validate the inputs first."""
+    conn = get_db(path)
+    try:
+        cur = conn.execute(
+            """
+            INSERT INTO expenses (user_id, amount_cents, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, amount_cents, category, date, description),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_user_expenses(user_id, start=None, end=None, categories=None, limit=100, path=None):
+    """Return the user's matching expenses, newest first, plus the count and total of all matches.
+
+    start and end are inclusive 'YYYY-MM-DD' strings or None. categories is a list or None.
+    Only the SQL clause shape is built from code; every user-supplied value is a bound parameter.
+    """
+    clauses = ["user_id = ?"]
+    params = [user_id]
+    if start is not None:
+        clauses.append("date >= ?")
+        params.append(start)
+    if end is not None:
+        clauses.append("date <= ?")
+        params.append(end)
+    if categories:
+        clauses.append("category IN ({})".format(",".join("?" * len(categories))))
+        params.extend(categories)
+    where = " AND ".join(clauses)
+
+    conn = get_db(path)
+    try:
+        summary = conn.execute(
+            f"SELECT COUNT(*) AS count, COALESCE(SUM(amount_cents), 0) AS total_cents FROM expenses WHERE {where}",
+            params,
+        ).fetchone()
+        rows = conn.execute(
+            f"""
+            SELECT id, amount_cents, category, date, description
+            FROM expenses
+            WHERE {where}
+            ORDER BY date DESC, id DESC
+            LIMIT ?
+            """,
+            [*params, limit],
+        ).fetchall()
+        return {"rows": rows, "count": summary["count"], "total_cents": summary["total_cents"]}
     finally:
         conn.close()
 

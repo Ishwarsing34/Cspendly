@@ -1,3 +1,4 @@
+import math
 import re
 import sqlite3
 from contextlib import asynccontextmanager
@@ -12,11 +13,13 @@ from jinja2 import pass_context
 from auth import hash_password, hash_token, new_session_token, verify_password
 from database.db import (
     create_session,
+    create_expense,
     create_user,
     delete_expired_sessions,
     delete_session,
     get_session_user,
     get_user_by_email,
+    get_user_expenses,
     init_db,
 )
 
@@ -27,6 +30,16 @@ MIN_PASSWORD_LENGTH = 8
 SESSION_COOKIE = "session"
 SESSION_LIFETIME = timedelta(days=7)
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # UTC, comparable with SQLite text timestamps
+
+# Expenses
+EXPENSE_CATEGORIES = ("Food", "Transport", "Bills", "Shopping", "Health", "Entertainment", "Other")
+MAX_EXPENSE_AMOUNT = 1_000_000  # rupees
+MAX_DESCRIPTION_LENGTH = 200
+EXPENSE_LIST_LIMIT = 100
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# Pages that show personal data must not be cached.
+NO_STORE_HEADERS = {"Cache-Control": "private, no-store"}
 
 
 @asynccontextmanager
@@ -239,35 +252,223 @@ def privacy(request: Request):
 
 
 # ------------------------------------------------------------------ #
-# Protected placeholder routes — students will implement these        #
+# Expense helpers: dates, money, filtering, validation                #
+# ------------------------------------------------------------------ #
+
+def _parse_iso_date(value):
+    """Return the date for a strict 'YYYY-MM-DD' string, or None. Rejects other formats such as '20261210'."""
+    if not isinstance(value, str) or not ISO_DATE_RE.match(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _format_expense_date(iso_date):
+    """'2026-12-10' -> '10 Dec 2026'. Day has no leading zero; %-d is not available on Windows."""
+    parsed = _parse_iso_date(iso_date)
+    if parsed is None:
+        return iso_date
+    return f"{parsed.day} {parsed.strftime('%b %Y')}"
+
+
+def _format_rupees(cents):
+    """Format a whole number of cents, e.g. 123450 -> '\u20b91,234.50'."""
+    return f"₹{cents // 100:,}.{cents % 100:02d}"
+
+
+def _parse_expense_filter(args):
+    """Read start, end and category from the query string.
+
+    Returns (filters, errors). filters holds the parsed values and the raw start and end text
+    so the form can show what the user typed. errors is a list of messages; when it is not
+    empty, the page must show unfiltered results.
+    """
+    raw_start = args.get("start", "")
+    raw_end = args.get("end", "")
+    categories = [c for c in args.getlist("category") if c in EXPENSE_CATEGORIES]
+    filters = {"start": raw_start, "end": raw_end, "categories": categories}
+    errors = []
+
+    start = end = None
+    if raw_start:
+        start = _parse_iso_date(raw_start)
+        if start is None:
+            errors.append("Start date must be a valid date.")
+    if raw_end:
+        end = _parse_iso_date(raw_end)
+        if end is None:
+            errors.append("End date must be a valid date.")
+    if not errors and start and end and start > end:
+        errors.append("Start date must be on or before the end date.")
+
+    filters["start_date"] = None if errors else start
+    filters["end_date"] = None if errors else end
+    return filters, errors
+
+
+def _expense_filter_label(filters):
+    """Short caption for the active filter, e.g. '10 Dec 2026 to 13 Dec 2026; Food, Bills'."""
+    parts = []
+    if filters["start_date"] or filters["end_date"]:
+        start = _format_expense_date(filters["start_date"].isoformat()) if filters["start_date"] else "the start"
+        end = _format_expense_date(filters["end_date"].isoformat()) if filters["end_date"] else "today"
+        parts.append(f"{start} to {end}")
+    if filters["categories"]:
+        parts.append(", ".join(filters["categories"]))
+    return "; ".join(parts)
+
+
+def _expense_list_context(user_id, filters, errors):
+    """Template values for the expense list on the profile page.
+
+    With filter errors the whole filter is ignored, categories included. The form still shows
+    what the user selected.
+    """
+    start_date = filters["start_date"]
+    end_date = filters["end_date"]
+    categories = [] if errors else filters["categories"]
+    filter_active = bool(start_date or end_date or categories)
+
+    result = get_user_expenses(
+        user_id,
+        start=start_date.isoformat() if start_date else None,
+        end=end_date.isoformat() if end_date else None,
+        categories=categories or None,
+        limit=EXPENSE_LIST_LIMIT,
+    )
+    expenses = [
+        {
+            "date": _format_expense_date(row["date"]),
+            "category": row["category"],
+            "description": row["description"],
+            "amount": _format_rupees(row["amount_cents"]),
+        }
+        for row in result["rows"]
+    ]
+    return {
+        "categories": EXPENSE_CATEGORIES,
+        "filter": filters,
+        "filter_errors": errors,
+        "filter_active": filter_active,
+        "filter_label": _expense_filter_label(filters) if filter_active else "",
+        "expenses": expenses,
+        "expense_count": result["count"],
+        "expense_total": _format_rupees(result["total_cents"]),
+        "expense_limit": EXPENSE_LIST_LIMIT,
+        "expenses_capped": result["count"] > len(expenses),
+    }
+
+
+def _validate_expense(amount, category, expense_date, description):
+    """Return (values, None) with cleaned values, or (None, message) for the first problem."""
+    try:
+        amount_value = float(amount)
+    except (TypeError, ValueError):
+        return None, "Please enter an amount."
+    if not math.isfinite(amount_value):
+        return None, "Amount must be greater than zero."
+    # Round before the range checks, so an amount such as 0.004 cannot become a stored zero.
+    amount_cents = round(amount_value * 100)
+    if amount_cents <= 0:
+        return None, "Amount must be greater than zero."
+    if amount_cents > MAX_EXPENSE_AMOUNT * 100:
+        return None, f"Amount must be {MAX_EXPENSE_AMOUNT:,} or less."
+
+    if category not in EXPENSE_CATEGORIES:
+        return None, "Please choose a category from the list."
+
+    parsed_date = _parse_iso_date(expense_date)
+    if parsed_date is None:
+        return None, "Please enter a valid date."
+    if parsed_date > date.today():
+        return None, "The date cannot be in the future."
+
+    description = (description or "").strip()
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return None, f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer."
+
+    values = {
+        "amount_cents": amount_cents,
+        "category": category,
+        "date": parsed_date.isoformat(),
+        "description": description,
+    }
+    return values, None
+
+
+def _expense_form_response(request, values=None, error=None, status_code=200):
+    today = date.today().isoformat()
+    context = {
+        "categories": EXPENSE_CATEGORIES,
+        "values": values or {"amount": "", "category": "", "date": today, "description": ""},
+        "error": error,
+        "max_amount": MAX_EXPENSE_AMOUNT,
+        "max_description": MAX_DESCRIPTION_LENGTH,
+        "today": today,
+    }
+    return templates.TemplateResponse(
+        request, "expense_add.html", context, status_code=status_code, headers=NO_STORE_HEADERS
+    )
+
+
+# ------------------------------------------------------------------ #
+# Signed-in pages                                                     #
 # ------------------------------------------------------------------ #
 
 @app.get("/profile")
 def profile(request: Request, user=Depends(require_user)):
+    filters, filter_errors = _parse_expense_filter(request.query_params)
     # Only the session owner's row is used here; password_hash is deliberately not passed to the template.
     context = {
         "name": user["name"],
         "email": user["email"],
         "member_since": _format_member_since(user["created_at"]),
         "initials": _initials(user["name"]),
+        **_expense_list_context(user["id"], filters, filter_errors),
     }
-    return templates.TemplateResponse(
-        request,
-        "profile.html",
-        context,
-        headers={"Cache-Control": "private, no-store"},
-    )
+    return templates.TemplateResponse(request, "profile.html", context, headers=NO_STORE_HEADERS)
 
 
-# Authorization contract for Steps 7–9 (see the spec, sections 4.6 and 8.6):
+# Authorization contract for Steps 7-9 (see the spec, sections 4.6 and 8.6):
 # every expense route requires a signed-in user, and every query on an expense
 # must filter by BOTH the expense id and the current user's id. If the expense
 # is missing or belongs to someone else, return 404, not 403.
 
-@app.get("/expenses/add", dependencies=[Depends(require_user)])
-def add_expense():
-    return PlainTextResponse("Add expense — coming in Step 7")
+@app.get("/expenses/add")
+def add_expense(request: Request, user=Depends(require_user)):
+    return _expense_form_response(request)
 
+
+@app.post("/expenses/add")
+def add_expense_submit(
+    request: Request,
+    user=Depends(require_user),
+    amount: str = Form(""),
+    category: str = Form(""),
+    expense_date: str = Form("", alias="date"),
+    description: str = Form(""),
+):
+    values, error = _validate_expense(amount, category, expense_date, description)
+    if error is None:
+        try:
+            create_expense(
+                user["id"], values["amount_cents"], values["category"], values["date"], values["description"]
+            )
+        except sqlite3.IntegrityError:
+            error = "That expense could not be saved. Please check the values and try again."
+        else:
+            return RedirectResponse("/profile", status_code=303)
+
+    # Keep what the user typed so they can correct it.
+    typed = {"amount": amount, "category": category, "date": expense_date, "description": description}
+    return _expense_form_response(request, typed, error, status_code=400)
+
+
+# ------------------------------------------------------------------ #
+# Protected placeholder routes — students will implement these        #
+# ------------------------------------------------------------------ #
 
 @app.get("/expenses/{id}/edit", dependencies=[Depends(require_user)])
 def edit_expense(id: int):

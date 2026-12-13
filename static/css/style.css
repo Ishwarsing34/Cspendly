@@ -849,6 +849,143 @@ button, input, select, textarea { font: inherit; }
     box-shadow: var(--focus);
 }
 
+/* Profile page: wider column so the expenses table fits. */
+.profile-container { max-width: 720px; }
+
+.expenses-card {
+    background: var(--card);
+    border: 1px solid var(--rule-soft);
+    border-radius: var(--r-lg);
+    padding: 2rem 2.25rem;
+    margin-bottom: 1.75rem;
+    box-shadow: var(--shadow-card);
+}
+
+.expenses-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.expenses-title {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.filter-form { margin-bottom: 1.5rem; }
+
+.filter-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.filter-categories {
+    border: none;
+    padding: 0;
+    margin: 0 0 1.25rem;
+}
+
+.filter-categories legend {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    margin-bottom: 0.6rem;
+    padding: 0;
+}
+
+.checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.5rem 1rem;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--ink);
+}
+
+.checkbox-label input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+}
+
+.checkbox-label input:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.filter-actions .btn-submit { width: auto; margin-top: 0; padding: 0 1.6rem; }
+
+.filter-clear {
+    color: var(--accent);
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-radius: var(--r-sm);
+}
+
+.filter-clear:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.expense-summary {
+    font-size: 0.95rem;
+    color: var(--ink-2);
+    margin-bottom: 1rem;
+}
+
+.expense-filter-label { color: var(--muted); }
+
+.table-wrap { overflow-x: auto; }
+
+.expense-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.expense-table caption {
+    text-align: left;
+    font-size: 0.82rem;
+    color: var(--muted);
+    padding-bottom: 0.6rem;
+}
+
+.expense-table th,
+.expense-table td {
+    text-align: left;
+    padding: 0.7rem 0.6rem;
+    border-bottom: 1px solid var(--rule-soft);
+    color: var(--ink);
+    vertical-align: top;
+}
+
+.expense-table th {
+    font-weight: 500;
+    color: var(--ink-2);
+}
+
+.expense-table .num { text-align: right; white-space: nowrap; }
+
+.expense-note,
+.expense-empty {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 1rem;
+}
+
+.expense-empty a { color: var(--accent); }
+
 /* ------------------------------------------------------------------ */
 /* Legal pages                                                         */
 /* ------------------------------------------------------------------ */
@@ -1128,7 +1265,8 @@ button, input, select, textarea { font: inherit; }
     .auth-card { padding: 2rem 1.5rem; }
     .auth-title { font-size: 2.3rem; }
     .profile-row { grid-template-columns: 1fr; gap: 0.3rem; }
-
+    .expenses-card { padding: 1.5rem 1.25rem; }
+    .filter-dates { grid-template-columns: 1fr; gap: 0; }
     .legal-section { padding: 3rem 1.25rem 4rem; }
 
     .footer { padding: 3rem 1.25rem 1.75rem; }

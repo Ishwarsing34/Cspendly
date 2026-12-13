@@ -6,7 +6,7 @@
 
 {# Reuses the auth page layout and card. The profile-* classes are defined in static/css/style.css. #}
 <section class="auth-section">
-    <div class="auth-container">
+    <div class="auth-container profile-container">
 
         <div class="auth-header">
             <h1 class="auth-title">Your profile</h1>
@@ -33,6 +33,90 @@
 
             <a class="btn-ghost profile-signout" href="{{ url_for('logout') }}">Sign out</a>
         </div>
+
+        <section class="expenses-card" aria-labelledby="expenses-heading">
+            <div class="expenses-header">
+                <h2 id="expenses-heading" class="expenses-title">Your expenses</h2>
+                <a class="btn-ghost" href="{{ url_for('add_expense') }}">Add expense</a>
+            </div>
+
+            <form method="get" action="{{ url_for('profile') }}" class="filter-form">
+                <div class="filter-dates">
+                    <div class="form-group">
+                        <label for="start">From</label>
+                        <input type="date" id="start" name="start" class="form-input" value="{{ filter.start }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="end">To</label>
+                        <input type="date" id="end" name="end" class="form-input" value="{{ filter.end }}">
+                    </div>
+                </div>
+
+                <fieldset class="filter-categories">
+                    <legend>Categories</legend>
+                    <div class="checkbox-grid">
+                        {% for option in categories %}
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="category" value="{{ option }}"
+                                   {% if option in filter.categories %}checked{% endif %}>
+                            {{ option }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn-submit">Apply filter</button>
+                    <a class="filter-clear" href="{{ url_for('profile') }}">Clear</a>
+                </div>
+            </form>
+
+            {% if filter_errors %}
+            <div class="auth-error" role="alert">
+                {% for message in filter_errors %}<div>{{ message }}</div>{% endfor %}
+                Showing all of your expenses instead.
+            </div>
+            {% endif %}
+
+            <p class="expense-summary">
+                {{ expense_count }} {{ "expense" if expense_count == 1 else "expenses" }},
+                total <strong>{{ expense_total }}</strong>
+                {% if filter_label %}<span class="expense-filter-label">({{ filter_label }})</span>{% endif %}
+            </p>
+
+            {% if expenses %}
+            <div class="table-wrap">
+                <table class="expense-table">
+                    <caption>{% if filter_label %}Expenses for {{ filter_label }}{% else %}All expenses{% endif %}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Description</th>
+                            <th scope="col" class="num">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in expenses %}
+                        <tr>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.category }}</td>
+                            <td>{{ item.description or "—" }}</td>
+                            <td class="num">{{ item.amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if expenses_capped %}
+            <p class="expense-note">Showing the {{ expense_limit }} most recent of {{ expense_count }} matching expenses. The total covers all of them.</p>
+            {% endif %}
+            {% elif filter_active and not filter_errors %}
+            <p class="expense-empty">No expenses match this filter. Try a wider date range or different categories.</p>
+            {% else %}
+            <p class="expense-empty">You have not added any expenses yet. <a href="{{ url_for('add_expense') }}">Add your first one</a>.</p>
+            {% endif %}
+        </section>
 
     </div>
 </section>
