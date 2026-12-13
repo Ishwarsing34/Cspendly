@@ -3,6 +3,7 @@ import re
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
@@ -320,6 +321,40 @@ def _expense_filter_label(filters):
     return "; ".join(parts)
 
 
+def _date_presets(today, filters, errors):
+    """Quick date ranges for the profile page, as a list of {label, url, active}.
+
+    A preset keeps the selected categories and replaces both dates. Links are built only from
+    computed dates and allow-listed categories, never from the raw start and end text.
+    """
+    ranges = (
+        ("All time", None, None),
+        ("This month", today.replace(day=1), today),
+        ("Last 30 days", today - timedelta(days=29), today),
+        ("This year", today.replace(month=1, day=1), today),
+    )
+    categories = [("category", c) for c in dict.fromkeys(filters["categories"])]
+    applied = (filters["start_date"], filters["end_date"])
+    presets = []
+    found = False
+    for label, start, end in ranges:
+        params = [(key, value.isoformat()) for key, value in (("start", start), ("end", end)) if value]
+        query = urlencode(params + categories)
+        # Two presets can cover the same range (both start on 1 January); only the first is marked.
+        active = not errors and not found and applied == (start, end)
+        found = found or active
+        presets.append({"label": label, "url": f"/profile?{query}" if query else "/profile", "active": active})
+    return presets
+
+
+def _active_filter_count(filters, errors):
+    """Number of applied criteria: a date range counts as one, each distinct category as one."""
+    if errors:
+        return 0
+    has_dates = bool(filters["start_date"] or filters["end_date"])
+    return int(has_dates) + len(set(filters["categories"]))
+
+
 def _expense_list_context(user_id, filters, errors):
     """Template values for the expense list on the profile page.
 
@@ -353,6 +388,9 @@ def _expense_list_context(user_id, filters, errors):
         "filter_errors": errors,
         "filter_active": filter_active,
         "filter_label": _expense_filter_label(filters) if filter_active else "",
+        "filter_count": _active_filter_count(filters, errors),
+        "filter_open": filter_active or bool(errors),
+        "date_presets": _date_presets(date.today(), filters, errors),
         "expenses": expenses,
         "expense_count": result["count"],
         "expense_total": _format_rupees(result["total_cents"]),

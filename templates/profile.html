@@ -5,15 +5,15 @@
 {% block content %}
 
 {# Reuses the auth page layout and card. The profile-* classes are defined in static/css/style.css. #}
-<section class="auth-section">
+<section class="auth-section profile-section">
     <div class="auth-container profile-container">
 
-        <div class="auth-header">
+        <div class="auth-header profile-header">
             <h1 class="auth-title">Your profile</h1>
             <p class="auth-subtitle">Your account details</p>
         </div>
 
-        <div class="auth-card">
+        <aside class="auth-card profile-sidebar" aria-label="Account">
             <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
 
             <dl class="profile-details">
@@ -32,7 +32,7 @@
             </dl>
 
             <a class="btn-ghost profile-signout" href="{{ url_for('logout') }}">Sign out</a>
-        </div>
+        </aside>
 
         <section class="expenses-card" aria-labelledby="expenses-heading">
             <div class="expenses-header">
@@ -40,6 +40,14 @@
                 <a class="btn-ghost" href="{{ url_for('add_expense') }}">Add expense</a>
             </div>
 
+            <nav class="date-presets" aria-label="Date range">
+                {% for preset in date_presets %}
+                <a class="date-preset" href="{{ preset.url }}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
+                {% endfor %}
+            </nav>
+
+            <details class="filter-panel"{% if filter_open %} open{% endif %}>
+            <summary>Filter{% if filter_count %} ({{ filter_count }}){% endif %}</summary>
             <form method="get" action="{{ url_for('profile') }}" class="filter-form">
                 <div class="filter-dates">
                     <div class="form-group">
@@ -70,6 +78,7 @@
                     <a class="filter-clear" href="{{ url_for('profile') }}">Clear</a>
                 </div>
             </form>
+            </details>
 
             {% if filter_errors %}
             <div class="auth-error" role="alert">
@@ -100,7 +109,7 @@
                         {% for item in expenses %}
                         <tr>
                             <td>{{ item.date }}</td>
-                            <td>{{ item.category }}</td>
+                            <td><span class="category-badge">{{ item.category }}</span></td>
                             <td>{{ item.description or "—" }}</td>
                             <td class="num">{{ item.amount }}</td>
                         </tr>
