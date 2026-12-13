@@ -5,7 +5,19 @@
 {% block content %}
 
 <section class="auth-section">
-    <div class="auth-container">
+    <div class="auth-layout">
+
+    <aside class="auth-aside rise" style="--d: 0" aria-hidden="true">
+        <p class="eyebrow">Spendly</p>
+        <p class="aside-quote">Start with one entry.<br><em>The rest follows.</em></p>
+        <ul class="aside-ledger">
+            <li><span>Coffee</span><span>₹180</span></li>
+            <li><span>Rent</span><span>₹14,000</span></li>
+            <li><span>Phone recharge</span><span>₹299</span></li>
+        </ul>
+    </aside>
+
+    <div class="auth-container rise" style="--d: 1">
 
         <div class="auth-header">
             <h1 class="auth-title">Create your account</h1>
@@ -44,6 +56,8 @@
             Already have an account?
             <a href="{{ url_for('login') }}">Sign in</a>
         </p>
+
+    </div>
 
     </div>
 </section>

@@ -73,6 +73,26 @@ def require_user(request: Request):
     return user
 
 
+def _format_member_since(created_at):
+    """Turn the stored UTC 'YYYY-MM-DD HH:MM:SS' text into '13 December 2026'. Returns 'Unknown' if unparseable."""
+    try:
+        dt = datetime.strptime(created_at, _TIME_FORMAT)
+    except (TypeError, ValueError):
+        return "Unknown"
+    # %-d is not available on Windows, so the day is formatted directly.
+    return f"{dt.day} {dt.strftime('%B %Y')}"
+
+
+def _initials(name):
+    """Return up to two uppercase initials for an avatar: 'Aarav Sharma' -> 'AS', '' -> '?'."""
+    parts = (name or "").split()
+    if not parts:
+        return "?"
+    if len(parts) == 1:
+        return parts[0][0].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
 # ------------------------------------------------------------------ #
 # Template helpers (keep the Flask-style url_for() used in templates) #
 # ------------------------------------------------------------------ #
@@ -222,9 +242,21 @@ def privacy(request: Request):
 # Protected placeholder routes — students will implement these        #
 # ------------------------------------------------------------------ #
 
-@app.get("/profile", dependencies=[Depends(require_user)])
-def profile():
-    return PlainTextResponse("Profile page — coming in Step 4")
+@app.get("/profile")
+def profile(request: Request, user=Depends(require_user)):
+    # Only the session owner's row is used here; password_hash is deliberately not passed to the template.
+    context = {
+        "name": user["name"],
+        "email": user["email"],
+        "member_since": _format_member_since(user["created_at"]),
+        "initials": _initials(user["name"]),
+    }
+    return templates.TemplateResponse(
+        request,
+        "profile.html",
+        context,
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 # Authorization contract for Steps 7–9 (see the spec, sections 4.6 and 8.6):

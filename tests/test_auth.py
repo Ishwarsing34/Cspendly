@@ -89,7 +89,7 @@ def test_profile_is_available_after_login(registered):
     login(registered)
     resp = registered.get("/profile")
     assert resp.status_code == 200
-    assert "Profile page" in resp.text
+    assert "Your profile" in resp.text  # profile page replaces the Step 4 placeholder
 
 
 @pytest.mark.parametrize("path", ["/expenses/add", "/expenses/1/edit", "/expenses/1/delete"])

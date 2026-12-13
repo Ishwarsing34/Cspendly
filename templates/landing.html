@@ -1,90 +1,94 @@
 {% extends "base.html" %}
 
-{% block title %}Spendly — Track Every Rupee{% endblock %}
+{% block title %}Spendly — Every rupee, accounted for{% endblock %}
 
 {% block content %}
 
 <section class="hero">
-    <div class="hero-inner">
-        <div class="hero-badge">Personal Finance Tracker</div>
-        <h1 class="hero-title">
-            Know where your<br>
-            <em>money goes</em>
+    <div class="hero-copy">
+        <p class="eyebrow rise" style="--d: 0">Personal finance tracker</p>
+        <h1 class="hero-title rise" style="--d: 1">
+            Every rupee,<br>
+            <em>accounted for.</em>
         </h1>
-        <p class="hero-subtitle">
-            Log expenses, understand your spending patterns,
-            and take control of your financial life —
-            one transaction at a time.
+        <p class="hero-subtitle rise" style="--d: 2">
+            Log expenses in seconds, see where your money actually goes,
+            and get back in control, one entry at a time.
         </p>
-        <div class="hero-actions">
+        <div class="hero-actions rise" style="--d: 3">
             <a href="{{ url_for('register') }}" class="btn-primary">Start tracking free</a>
             <a href="{{ url_for('login') }}" class="btn-ghost">Sign in</a>
         </div>
     </div>
-    <div class="hero-visual">
-        <div class="mock-card">
-            <div class="mock-card-header">
-                <span class="mock-label">March 2026</span>
-                <span class="mock-total">₹12,450</span>
+
+    <figure class="statement rise" style="--d: 2" aria-label="Example monthly spending summary">
+        <header class="statement-head">
+            <div>
+                <span class="statement-kicker">Statement</span>
+                <span class="statement-period">March 2026</span>
             </div>
-            <div class="mock-bars">
-                <div class="mock-bar-row">
-                    <span class="mock-cat">Bills</span>
-                    <div class="mock-bar-track">
-                        <div class="mock-bar" style="width: 72%"></div>
-                    </div>
-                    <span class="mock-amt">₹4,500</span>
-                </div>
-                <div class="mock-bar-row">
-                    <span class="mock-cat">Food</span>
-                    <div class="mock-bar-track">
-                        <div class="mock-bar mock-bar-2" style="width: 52%"></div>
-                    </div>
-                    <span class="mock-amt">₹3,200</span>
-                </div>
-                <div class="mock-bar-row">
-                    <span class="mock-cat">Health</span>
-                    <div class="mock-bar-track">
-                        <div class="mock-bar mock-bar-3" style="width: 33%"></div>
-                    </div>
-                    <span class="mock-amt">₹2,050</span>
-                </div>
-                <div class="mock-bar-row">
-                    <span class="mock-cat">Transport</span>
-                    <div class="mock-bar-track">
-                        <div class="mock-bar mock-bar-4" style="width: 28%"></div>
-                    </div>
-                    <span class="mock-amt">₹1,800</span>
-                </div>
-            </div>
+            <span class="statement-total">₹12,450</span>
+        </header>
+        <ul class="statement-rows">
+            <li class="statement-row c1">
+                <span class="statement-cat">Bills</span>
+                <span class="statement-track"><span class="statement-bar" style="--w: 72%; --i: 0"></span></span>
+                <span class="statement-amt">₹4,500</span>
+            </li>
+            <li class="statement-row c2">
+                <span class="statement-cat">Food</span>
+                <span class="statement-track"><span class="statement-bar" style="--w: 52%; --i: 1"></span></span>
+                <span class="statement-amt">₹3,200</span>
+            </li>
+            <li class="statement-row c3">
+                <span class="statement-cat">Health</span>
+                <span class="statement-track"><span class="statement-bar" style="--w: 33%; --i: 2"></span></span>
+                <span class="statement-amt">₹2,050</span>
+            </li>
+            <li class="statement-row c4">
+                <span class="statement-cat">Transport</span>
+                <span class="statement-track"><span class="statement-bar" style="--w: 28%; --i: 3"></span></span>
+                <span class="statement-amt">₹1,800</span>
+            </li>
+        </ul>
+        <div class="statement-foot">
+            <span>Sample data</span>
+            <span>4 categories</span>
         </div>
-    </div>
+    </figure>
 </section>
 
-<section class="features" id="features">
-    <div class="features-inner">
-        <div class="feature-card">
-            <div class="feature-icon">₹</div>
+<section class="section principles" id="features">
+    <header class="section-head reveal">
+        <h2 class="section-title">Three habits, <em>one ledger.</em></h2>
+        <p class="section-note">Spendly is built around the small, repeated actions that make a budget work.</p>
+    </header>
+
+    <ol class="principle-list">
+        <li class="principle reveal" style="--d: 0">
+            <span class="principle-num">01</span>
             <h3 class="feature-title">Log expenses instantly</h3>
-            <p class="feature-body">Add any expense in seconds. Category, amount, date, description — all in one simple form.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">◎</div>
+            <p class="feature-body principle-body">Add any expense in seconds. Category, amount, date, description — all in one simple form.</p>
+        </li>
+        <li class="principle reveal" style="--d: 1">
+            <span class="principle-num">02</span>
             <h3 class="feature-title">Understand your patterns</h3>
-            <p class="feature-body">See exactly where your money goes with category breakdowns and monthly summaries.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">◷</div>
+            <p class="feature-body principle-body">See exactly where your money goes with category breakdowns and monthly summaries.</p>
+        </li>
+        <li class="principle reveal" style="--d: 2">
+            <span class="principle-num">03</span>
             <h3 class="feature-title">Filter by time period</h3>
-            <p class="feature-body">View your spending for any date range — last week, last month, or a custom period.</p>
-        </div>
-    </div>
+            <p class="feature-body principle-body">View your spending for any date range — last week, last month, or a custom period.</p>
+        </li>
+    </ol>
 </section>
 
 <section class="cta-section">
-    <div class="cta-inner">
-        <h2 class="cta-title">Ready to take control?</h2>
-        <p class="cta-body">Join thousands of people who track their expenses with Spendly.</p>
+    <div class="cta-inner reveal">
+        <div>
+            <h2 class="cta-title">Your next statement <em>starts today.</em></h2>
+            <p class="cta-body">Free to start. Set up your account in under a minute and log your first expense right away.</p>
+        </div>
         <a href="{{ url_for('register') }}" class="btn-primary">Create free account</a>
     </div>
 </section>
