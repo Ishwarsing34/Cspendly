@@ -11,7 +11,7 @@ py -m venv venv                                   # create venv (already done)
 venv\Scripts\Activate.ps1                         # activate
 python -m pip install -r requirements.txt         # fastapi, uvicorn, jinja2, python-multipart, httpx, pytest
 python app.py                                     # dev server with reload, http://localhost:5001
-pytest                                            # run tests (none written yet)
+pytest                                            # run tests (tests/test_auth.py, uses a temp DB)
 pytest tests/test_file.py::test_name              # run a single test
 ```
 
@@ -19,9 +19,10 @@ pytest tests/test_file.py::test_name              # run a single test
 
 Expense tracker built as a staged student exercise, on FastAPI (Jinja2 templates, uvicorn server).
 
-- `app.py` — the FastAPI app: routes, `lifespan` runs `init_db()`, and a Flask-style `url_for()` template helper so templates stay unchanged. Served routes: `/`, `/register` (GET/POST), `/login` (GET/POST), `/terms`, `/privacy`.
-- `auth.py` — password hashing (PBKDF2-SHA256, stdlib only).
+- `app.py` — the FastAPI app: routes, `lifespan` runs `init_db()`, and a Flask-style `url_for()` template helper so templates stay unchanged. Auth helpers: `get_current_user(request)` (reads the `session` cookie) and `require_user` (dependency that redirects anonymous users to `/login`). The `current_user()` template global drives the nav. Served routes: `/`, `/register` (GET/POST), `/login` (GET/POST), `/logout`, `/terms`, `/privacy`, `/profile` (auth required).
+- `auth.py` — password hashing (PBKDF2-SHA256), session token generation and SHA-256 token hashing (stdlib only).
 - `templates/` — Jinja templates extending `base.html`; assets in `static/css/style.css` and `static/js/main.js`.
-- `database/db.py` — `get_db()`, `init_db()` (currently creates only the `users` table), `create_user()`, `get_user_by_email()`. `seed_db()` is not written yet. The DB file `expense_tracker.db` is gitignored.
+- `database/db.py` — `get_db()`, `init_db()` (creates `users` and `sessions`), `create_user()`, `get_user_by_email()`, and session functions `create_session()`, `get_session_user()`, `delete_session()`, `delete_expired_sessions()`. `seed_db()` is not written yet; test users come from `python -m database.seed_users [n]`. The DB file `expense_tracker.db` is gitignored.
+- Sessions: server-side rows in `sessions` (token stored only as SHA-256), 7-day expiry, `HttpOnly` + `SameSite=Lax` cookie named `session`. Design and open questions: `.claude/specs/authentication-authorization.md`.
 
-Placeholder routes in `app.py` return strings tagged with the step that implements them: logout (Step 3), profile (Step 4), add/edit/delete expense (Steps 7/8/9). Work on one step at a time and don't implement later steps unless asked.
+Placeholder routes in `app.py` return strings tagged with the step that implements them: profile content (Step 4), add/edit/delete expense (Steps 7/8/9). Expense routes must filter by the current user's id and return 404 for other users' records. Work on one step at a time and don't implement later steps unless asked.
