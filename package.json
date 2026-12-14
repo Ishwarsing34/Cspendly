@@ -1,0 +1,14 @@
+{
+  "name": "claude-learn",
+  "private": true,
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "node-notifier": "^10.0.1",
+    "prettier": "^3.10.3"
+  }
+}
